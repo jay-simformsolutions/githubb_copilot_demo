@@ -1,5 +1,8 @@
 import 'package:flutter/material.dart';
 
+import 'models/dog_image.dart';
+import 'services/dog_api.dart';
+
 void main() {
   runApp(const MyApp());
 }
@@ -55,6 +58,10 @@ class MyHomePage extends StatefulWidget {
 
 class _MyHomePageState extends State<MyHomePage> {
   int _counter = 0;
+  DogImage? _dogImage;
+  bool _loadingImage = false;
+
+  final _dogApi = DogApi();
 
   void _incrementCounter() {
     setState(() {
@@ -72,6 +79,26 @@ class _MyHomePageState extends State<MyHomePage> {
     setState(() {
       _counter = 0;
     });
+  }
+
+  Future<void> _fetchRandomDog() async {
+    setState(() {
+      _loadingImage = true;
+    });
+    try {
+      final dog = await _dogApi.fetchRandomImage();
+      setState(() {
+        _dogImage = dog;
+      });
+    } catch (e) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Error fetching image: $e')),
+      );
+    } finally {
+      setState(() {
+        _loadingImage = false;
+      });
+    }
   }
 
   @override
@@ -113,8 +140,33 @@ class _MyHomePageState extends State<MyHomePage> {
                   onPressed: _resetCounter,
                   child: const Text('Reset'),
                 ),
+                const SizedBox(width: 8),
+                ElevatedButton(
+                  onPressed: _loadingImage ? null : _fetchRandomDog,
+                  child: _loadingImage
+                      ? const SizedBox(
+                          width: 16,
+                          height: 16,
+                          child: CircularProgressIndicator(strokeWidth: 2),
+                        )
+                      : const Text('Random Dog'),
+                ),
               ],
             ),
+            const SizedBox(height: 24),
+            if (_dogImage != null) ...[
+              Text('Status: ${_dogImage!.status}'),
+              const SizedBox(height: 8),
+              SizedBox(
+                width: 300,
+                height: 300,
+                child: Image.network(
+                  _dogImage!.imageUrl,
+                  fit: BoxFit.cover,
+                  errorBuilder: (c, e, s) => const Center(child: Text('Image load error')),
+                ),
+              ),
+            ],
           ],
         ),
       ),
